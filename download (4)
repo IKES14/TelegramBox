@@ -1,0 +1,26 @@
+# === БЕЗОПАСНОСТЬ (НИКОГДА НЕ КОММИТИТЬ ЛИЧНЫЕ АККАУНТЫ И ПРОКСИ) ===
+sessions/*
+!sessions/.gitkeep
+tdatas/*
+!tdatas/.gitkeep
+dead_sessions/*
+!dead_sessions/.gitkeep
+logs/*
+!logs/.gitkeep
+
+*.session
+*.session-journal
+proxy.txt
+report_lolz.txt
+
+# === PYTHON ===
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

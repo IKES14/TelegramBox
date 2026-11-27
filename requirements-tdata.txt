@@ -1,0 +1,3 @@
+# Опциональные зависимости для офлайн-конвертации TData -> .session
+# Примечание: opentele требует PyQt5 и tgcrypto (на Windows могут понадобиться C++ Build Tools)
+opentele>=1.15.1

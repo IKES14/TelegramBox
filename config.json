@@ -1,0 +1,51 @@
+{
+  "api_id": 2040,
+  "api_hash": "b18441a1ff607e10a989891a5462e627",
+  "use_proxy": false,
+  "proxy_type": "socks5",
+  "rotation_url": "",
+  "workers": 1,
+  "channels_per_run": [
+    3,
+    5
+  ],
+  "channels": [],
+  "toggles": {
+    "read_channels": true,
+    "simulate_search": true,
+    "fetch_media_preview": true,
+    "vote_in_polls": true,
+    "subscribe_channels": true,
+    "subscription_chance_percent": 20,
+    "mute_after_join": true,
+    "mute_chance_percent": 80,
+    "leave_reactions": true,
+    "reaction_chance_percent": 30,
+    "reactions_pool": [
+      "👍",
+      "🔥",
+      "❤️",
+      "👏",
+      "🎉",
+      "👌"
+    ],
+    "warm_saved_messages": true,
+    "enable_p2p": false,
+    "check_spambot": true,
+    "kill_other_sessions": false
+  },
+  "delays": {
+    "between_channels": [
+      8,
+      16
+    ],
+    "between_sessions": [
+      10,
+      25
+    ],
+    "typing_duration": [
+      3,
+      6
+    ]
+  }
+}

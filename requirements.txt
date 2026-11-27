@@ -1,0 +1,9 @@
+# Основные зависимости TelegramBox
+telethon>=1.36.0
+rich>=13.0.0
+PySocks>=1.7.1
+python-socks[asyncio]>=2.4.4
+aiohttp>=3.9.0
+
+# Для встроенного конвертера TData -> .session установите дополнительно:
+# pip install -r requirements-tdata.txt
