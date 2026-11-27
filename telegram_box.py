@@ -755,8 +755,8 @@ async def kill_other_sessions(client, session_name: str, thread_id: str = ""):
         rlog(f"[{session_name}] Ошибка сброса сессий: {e}", "WARN", thread_id)
 
 
-def _pick_organic_reaction(msg, fallback_pool: list[str]) -> str:
-    """Выбирает реакцию из уже стоящих на посте (гарантированно разрешена каналом), либо из пула"""
+def _pick_organic_reaction(msg, fallback_pool: list[str] | None = None) -> str | None:
+    """Выбирает реакцию строго из уже стоящих под постом; если реакций нет — возвращает None (пропуск)."""
     results = getattr(getattr(msg, "reactions", None), "results", None) or []
     existing = []
     for r in results:
@@ -765,7 +765,7 @@ def _pick_organic_reaction(msg, fallback_pool: list[str]) -> str:
             existing.append(emoticon)
     if existing:
         return random.choice(existing[:3])
-    return random.choice(fallback_pool or ["👍", "🔥"])
+    return None
 
 
 async def _safe_disconnect_client(client, send_offline: bool = True):
@@ -885,8 +885,14 @@ async def organic_warm_single(
             all_channels = [ch for ch in raw_pool if ch.lower() not in dead_channels]
             random.shuffle(all_channels)
             cpr = config.get("channels_per_run", [3, 5])
-            if isinstance(cpr, (list, tuple)) and len(cpr) == 2:
-                limit_ch = random.randint(min(cpr[0], len(all_channels)), min(cpr[1], len(all_channels))) if all_channels else 0
+            if not all_channels:
+                limit_ch = 0
+            elif isinstance(cpr, (list, tuple)) and len(cpr) == 2:
+                lo, hi = sorted((max(1, int(cpr[0])), max(1, int(cpr[1]))))
+                if len(all_channels) <= lo:
+                    limit_ch = len(all_channels)
+                else:
+                    limit_ch = random.randint(lo, min(hi, len(all_channels)))
             else:
                 limit_ch = len(all_channels)
 
@@ -951,6 +957,8 @@ async def organic_warm_single(
                                     break
                                 if random.randint(1, 100) <= react_chance:
                                     emoji = _pick_organic_reaction(m, react_pool)
+                                    if not emoji:
+                                        continue
                                     try:
                                         await client(SendReactionRequest(
                                             peer=entity,
@@ -1075,6 +1083,15 @@ async def _resolve_p2p_peer(client_sender, target_me):
     return None
 
 
+def _build_p2p_pairs(session_files: list) -> tuple[list[tuple], object | None]:
+    """Разбивает перемешанный список сессий на непересекающиеся пары (остаток при нечётном числе пропускается)."""
+    shuffled = list(session_files)
+    random.shuffle(shuffled)
+    pairs = [(shuffled[i], shuffled[i + 1]) for i in range(0, len(shuffled) - 1, 2) if shuffled[i] != shuffled[i + 1]]
+    skipped = shuffled[-1] if len(shuffled) % 2 == 1 and shuffled else None
+    return pairs, skipped
+
+
 async def run_p2p_mesh(session_files: list, config: dict, proxies: list = None):
     """Модуль P2P диалогов между парами сессий (Spintax, строгая прокси-защита, безопасный импорт)"""
     if len(session_files) < 2:
@@ -1093,15 +1110,13 @@ async def run_p2p_mesh(session_files: list, config: dict, proxies: list = None):
 
     rlog("=== ЗАПУСК P2P ВЗАИМНОГО ПРОГРЕВА МЕЖДУ СВОИМИ АККАУНТАМИ ===", "SUCCESS")
 
-    shuffled = list(session_files)
-    random.shuffle(shuffled)
-    pairs = []
-    for i in range(0, len(shuffled) - 1, 2):
-        pairs.append((shuffled[i], shuffled[i + 1]))
-    if len(shuffled) % 2 == 1:
-        pairs.append((shuffled[-1], shuffled[0]))
+    pairs, skipped_sess = _build_p2p_pairs(session_files)
+    if skipped_sess is not None:
+        rlog(f"Сессия {skipped_sess.stem} пропущена в этом P2P-раунде (нечётное число аккаунтов).", "INFO")
 
     for pair_idx, (sess_a_path, sess_b_path) in enumerate(pairs, 1):
+        if sess_a_path == sess_b_path:
+            continue
         th_tag = f"P2P-{pair_idx}"
         meta_a = get_session_meta(sess_a_path, config)
         meta_b = get_session_meta(sess_b_path, config)

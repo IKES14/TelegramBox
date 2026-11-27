@@ -126,8 +126,9 @@ class TestTelegramBox(unittest.IsolatedAsyncioTestCase):
             poll=SimpleNamespace(closed=False, answers=[fake_answer]),
             results=SimpleNamespace(results=[])
         )
-        mock_msg1 = SimpleNamespace(id=101, message="Пост 1", media=True, photo=True, document=None, poll=fake_poll)
-        mock_msg2 = SimpleNamespace(id=102, message="Пост 2", media=None, photo=None, document=None, poll=None)
+        mock_reacts = SimpleNamespace(results=[SimpleNamespace(reaction=SimpleNamespace(emoticon="👍"))])
+        mock_msg1 = SimpleNamespace(id=101, message="Пост 1", media=True, photo=True, document=None, poll=fake_poll, reactions=mock_reacts)
+        mock_msg2 = SimpleNamespace(id=102, message="Пост 2", media=None, photo=None, document=None, poll=None, reactions=mock_reacts)
         mock_client.get_messages = AsyncMock(return_value=[mock_msg1, mock_msg2])
         mock_client.side_effect = AsyncMock(return_value=MagicMock())
         mock_client_cls.return_value = mock_client
@@ -382,7 +383,13 @@ class TestTelegramBox(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(telegram_box._pick_organic_reaction(msg_with_react, ["👍"]), "🔥")
 
         msg_no_react = SimpleNamespace(reactions=None)
-        self.assertEqual(telegram_box._pick_organic_reaction(msg_no_react, ["👍"]), "👍")
+        self.assertIsNone(telegram_box._pick_organic_reaction(msg_no_react, ["👍"]))
+
+        # 1b. P2P при нечётном числе сессий не ставит аккаунт в пару с самим собой
+        pairs_odd, skipped = telegram_box._build_p2p_pairs([PROJECT_DIR / "a.session", PROJECT_DIR / "b.session", PROJECT_DIR / "c.session"])
+        self.assertEqual(len(pairs_odd), 1)
+        self.assertNotEqual(pairs_odd[0][0], pairs_odd[0][1])
+        self.assertIsNotNone(skipped)
 
         # 2. Маскировка логина/пароля прокси в логах
         masked = telegram_box._mask_secrets("Ошибка socks5://myuser:superpass@1.2.3.4:1080 timeout")
